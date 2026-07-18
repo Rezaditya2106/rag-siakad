@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  # LLM lokal (mengganti kebutuhan install Ollama manual di host)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rag-siakad-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+  # Aplikasi RAG (ingestion otomatis + Streamlit UI)
+  app:
+    build: .
+    container_name: rag-siakad-app
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    ports:
+      - "8501:8501"
+    volumes:
+      # persist vector database supaya tidak perlu ingest ulang tiap restart
+      - vectorstore_data:/app/code/vectorstore
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
+  vectorstore_data:
